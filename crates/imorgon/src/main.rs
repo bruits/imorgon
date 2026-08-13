@@ -6,8 +6,8 @@ use cli::Cli;
 use imorgon_core::commands::*;
 use imorgon_core::config::Config;
 use imorgon_core::constants::*;
-use imorgon_core::error::{EXIT_USAGE, ImorgonError};
-use imorgon_core::git::ensure_repo_exists;
+use imorgon_core::error::ImorgonError;
+use imorgon_core::git::{ensure_committer_identity, ensure_repo_exists};
 use imorgon_core::local_state::LocalState;
 use imorgon_core::output::{OutputFormat, emit_error, note};
 use imorgon_core::preferences::DefaultCommand;
@@ -19,19 +19,8 @@ use std::process;
 fn main() {
     let invocation = Cli::parse_invocation();
 
-    let format = match invocation.format.as_deref() {
-        Some(raw) => match OutputFormat::parse(raw) {
-            Ok(f) => f,
-            Err(e) => {
-                eprintln!("Error: {}", e);
-                process::exit(EXIT_USAGE);
-            }
-        },
-        None => OutputFormat::detect(),
-    };
-
     let mut conf = Config::new();
-    conf.format = format;
+    conf.format = invocation.format.unwrap_or_else(OutputFormat::detect);
 
     if let Err(e) = run(&mut conf, invocation) {
         if e.is_broken_pipe() {
@@ -58,7 +47,12 @@ fn run(conf: &mut Config, invocation: cli::Invocation) -> imorgon_core::Result<(
     let repo_was_created = ensure_repo_exists(&conf.repo)?;
 
     if should_launch_tui(conf, &invocation) {
+        ensure_committer_identity(&conf.repo)?;
         return tui::run_tui(conf.clone()).map_err(|e| ImorgonError::Other(e.to_string()));
+    }
+
+    if writes_to_git(&query.cmd) {
+        ensure_committer_identity(&conf.repo)?;
     }
 
     let mut state = LocalState::load(&conf.state_file);
@@ -75,6 +69,28 @@ fn run(conf: &mut Config, invocation: cli::Invocation) -> imorgon_core::Result<(
     }
 
     Ok(())
+}
+
+/// Commands that end in a commit, and so need an identity before they touch the task files.
+fn writes_to_git(cmd: &str) -> bool {
+    matches!(
+        cmd,
+        CMD_ADD
+            | CMD_RM
+            | CMD_REMOVE
+            | CMD_TEMPLATE
+            | CMD_LOG
+            | CMD_START
+            | CMD_STOP
+            | CMD_DONE
+            | CMD_RESOLVE
+            | CMD_MODIFY
+            | CMD_EDIT
+            | CMD_NOTE
+            | CMD_NOTES
+            | CMD_UNDO
+            | CMD_SYNC
+    )
 }
 
 fn should_launch_tui(conf: &Config, invocation: &cli::Invocation) -> bool {

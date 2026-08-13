@@ -46,7 +46,7 @@ The login form throws a 500 when the email contains a `+` character.
 
 ## Output Format
 
-By default imorgon prints a table when stdout is a terminal and JSON when it is not, so piping to another tool just works. Pass `--json` (or `--format json`/`--format table`) to choose explicitly rather than relying on detection.
+By default imorgon prints a table when stdout is a terminal and JSON when it is not, so piping to another tool just works. Pass `--json` or `--table` to choose explicitly rather than relying on detection.
 
 In JSON mode stdout carries only the JSON document; human-facing messages and warnings go to stderr. Mutating commands emit the affected task, so `imorgon add --json` returns the new task including its UUID.
 

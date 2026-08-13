@@ -2,6 +2,7 @@ use clap::error::ErrorKind;
 use clap::{Parser, Subcommand};
 use clap_complete::Shell;
 use imorgon_core::error::EXIT_USAGE;
+use imorgon_core::output::OutputFormat;
 
 #[derive(Parser, Debug)]
 #[command(name = "imorgon")]
@@ -12,13 +13,13 @@ pub struct Cli {
     #[arg(long = "no-context", short = 'n', global = true)]
     pub no_context: bool,
 
-    /// Output format: json or table. Defaults to table on a terminal, json when piped.
-    #[arg(long = "format", global = true, value_name = "FORMAT")]
-    pub format: Option<String>,
-
-    /// Shorthand for --format json
-    #[arg(long = "json", global = true, conflicts_with = "format")]
+    /// Emit JSON. The default is a table on a terminal and JSON when piped.
+    #[arg(long = "json", global = true, conflicts_with = "table")]
     pub json: bool,
+
+    /// Emit a table even when output is piped
+    #[arg(long = "table", global = true)]
+    pub table: bool,
 
     #[command(subcommand)]
     pub command: Option<Commands>,
@@ -299,7 +300,7 @@ pub enum Commands {
 pub struct Invocation {
     pub cmd: String,
     pub args: Vec<String>,
-    pub format: Option<String>,
+    pub format: Option<OutputFormat>,
     /// True when the user typed a bare `imorgon`, which may open the TUI.
     pub bare: bool,
 }
@@ -317,10 +318,10 @@ impl Cli {
             }
         });
         let bare = cli.command.is_none();
-        let format = if cli.json {
-            Some("json".to_string())
-        } else {
-            cli.format.clone()
+        let format = match (cli.json, cli.table) {
+            (true, _) => Some(OutputFormat::Json),
+            (_, true) => Some(OutputFormat::Table),
+            _ => None,
         };
         let (cmd, args) = Self::split(cli);
 

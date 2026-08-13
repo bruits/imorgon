@@ -35,6 +35,31 @@ pub fn ensure_repo_exists(repo_path: &Path) -> Result<bool> {
     Ok(false)
 }
 
+/// Call before writing: a failed commit strands the task on disk and invites a duplicate retry.
+pub fn ensure_committer_identity(repo_path: &Path) -> Result<()> {
+    use std::process::Command;
+
+    let output = Command::new("git")
+        .args([
+            "-C",
+            &repo_path.to_string_lossy(),
+            "var",
+            "GIT_COMMITTER_IDENT",
+        ])
+        .output()?;
+
+    if output.status.success() {
+        return Ok(());
+    }
+
+    Err(crate::ImorgonError::GitCommand(
+        "git has no identity configured, so imorgon cannot record changes. Set one with:\n\
+         \tgit config --global user.name \"Your Name\"\n\
+         \tgit config --global user.email \"you@example.com\""
+            .to_string(),
+    ))
+}
+
 /// Never writes to stdout: callers own that stream and may be emitting JSON on it.
 pub fn git_commit(repo_path: &Path, message: &str) -> Result<String> {
     use std::process::Command;

@@ -11,8 +11,8 @@ Global options:
 | Option | Description |
 |---|---|
 | `--no-context`, `-n` | Bypass the current context filter |
-| `--json` | Emit JSON instead of a table |
-| `--format <json\|table>` | Choose the output format explicitly |
+| `--json` | Emit JSON, even on a terminal |
+| `--table` | Emit a table, even when piped |
 
 You can also use `--` anywhere in the arguments to ignore context.
 

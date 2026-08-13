@@ -32,7 +32,7 @@ See [the docs](./docs) for the full command list, the filtering language, and ho
 
 imorgon is built to be driven by other programs, not just typed at.
 
-**Structured output.** Every command speaks JSON with `--json` (or `--format json`). Without the flag, imorgon prints a table on a terminal and JSON when piped, so `imorgon | jq` works with no ceremony. Mutating commands return the resulting task, so you get the new task's UUID back from `imorgon add` rather than having to go looking for it.
+**Structured output.** Every command speaks JSON with `--json`, and `--table` forces the human view. Without either, imorgon prints a table on a terminal and JSON when piped, so `imorgon | jq` works with no ceremony. Mutating commands return the resulting task, so you get the new task's UUID back from `imorgon add` rather than having to go looking for it.
 
 **Stable exit codes.** `0` success, `1` usage error, `2` not found, `3` conflict, `4` git failure, `5` I/O, `6` aborted, `70` internal. Errors in JSON mode go to stderr as `{"error": {"code": "task_not_found", "message": "..."}}` with a machine-readable `code`, and stdout stays a single parseable document.
 
@@ -72,6 +72,8 @@ bulk_commit_strategy single      # or `per_task`
 ```
 
 Relevant environment variables: `IMORGON_GIT_REPO` (defaults to `~/.imorgon`), `IMORGON_CONTEXT` to override the saved context, and `IMORGON_NO_TUI` to keep a bare `imorgon` from opening the TUI. `NO_COLOR` is honoured.
+
+imorgon records every change as a git commit, so git needs an identity. If you have never set one, `git config --global user.name` and `user.email` will do it; imorgon refuses to write until you have.
 
 ## Compatibility with dstask
 
