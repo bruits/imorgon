@@ -1,4 +1,5 @@
 use imorgon_core::task::Task;
+use imorgon_core::taskset::Project;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -50,4 +51,64 @@ impl TaskList {
             tasks,
         }
     }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct ProjectView {
+    pub name: String,
+    /// Total tasks in the project, resolved ones included.
+    pub tasks: usize,
+    pub tasks_resolved: usize,
+    /// True when a task in this project is currently active.
+    pub active: bool,
+    /// Highest priority among the project's unresolved tasks.
+    pub priority: String,
+}
+
+impl From<&Project> for ProjectView {
+    fn from(project: &Project) -> Self {
+        ProjectView {
+            name: project.name.clone(),
+            tasks: project.tasks,
+            tasks_resolved: project.tasks_resolved,
+            active: project.active,
+            priority: project.priority.clone(),
+        }
+    }
+}
+
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct ProjectList {
+    pub projects: Vec<ProjectView>,
+    pub count: usize,
+}
+
+impl ProjectList {
+    pub fn new(projects: Vec<ProjectView>) -> Self {
+        ProjectList {
+            count: projects.len(),
+            projects,
+        }
+    }
+}
+
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct TagList {
+    pub tags: Vec<String>,
+    pub count: usize,
+}
+
+impl TagList {
+    pub fn new(tags: Vec<String>) -> Self {
+        TagList {
+            count: tags.len(),
+            tags,
+        }
+    }
+}
+
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct SyncResult {
+    /// Human-readable outcome, such as "up to date, pushed".
+    pub summary: String,
 }

@@ -14,7 +14,7 @@ use rmcp::{
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use crate::view::{TaskList, TaskView};
+use crate::view::{ProjectList, ProjectView, SyncResult, TagList, TaskList, TaskView};
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct ListTasksRequest {
@@ -357,39 +357,27 @@ impl TaskServer {
         name = "list_projects",
         description = "List every project with its task counts, useful for grouping work."
     )]
-    pub async fn list_projects(&self) -> Result<Json<serde_json::Value>, String> {
+    pub async fn list_projects(&self) -> Result<Json<ProjectList>, String> {
         let ts = self.load(true)?;
-        let projects: Vec<_> = ts
-            .get_projects()
-            .into_iter()
-            .map(|p| {
-                serde_json::json!({
-                    "name": p.name,
-                    "tasks": p.tasks,
-                    "tasks_resolved": p.tasks_resolved,
-                    "active": p.active,
-                    "priority": p.priority,
-                })
-            })
-            .collect();
+        let projects: Vec<ProjectView> = ts.get_projects().iter().map(ProjectView::from).collect();
 
-        Ok(Json(serde_json::json!({ "projects": projects })))
+        Ok(Json(ProjectList::new(projects)))
     }
 
     #[tool(name = "list_tags", description = "List every tag currently in use.")]
-    pub async fn list_tags(&self) -> Result<Json<serde_json::Value>, String> {
+    pub async fn list_tags(&self) -> Result<Json<TagList>, String> {
         let ts = self.load(true)?;
-        Ok(Json(serde_json::json!({ "tags": ts.get_tags() })))
+        Ok(Json(TagList::new(ts.get_tags())))
     }
 
     #[tool(
         name = "sync",
         description = "Pull and push the task repository against its git remote."
     )]
-    pub async fn sync(&self) -> Result<Json<serde_json::Value>, String> {
+    pub async fn sync(&self) -> Result<Json<SyncResult>, String> {
         let summary = imorgon_core::commands::cmd_sync(&self.conf.repo.to_string_lossy(), true)
             .map_err(|e| e.to_string())?;
-        Ok(Json(serde_json::json!({ "summary": summary })))
+        Ok(Json(SyncResult { summary }))
     }
 }
 
