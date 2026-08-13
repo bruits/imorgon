@@ -6,7 +6,7 @@ resolver = "2"
 authors = ["Original author: naggie", "Erika \"Princesseuh\""]
 edition = "2024"
 license = "MIT"
-repository = "https://github.com/Princesseuh/imorgon"
+repository = "https://github.com/bruits/imorgon"
 
 [workspace.dependencies]
 thiserror = "2.0"
