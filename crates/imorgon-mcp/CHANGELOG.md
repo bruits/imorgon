@@ -1,5 +1,11 @@
 # imorgon-mcp
 
+## 0.4.1 — 2026-08-13
+
+### Patch changes
+
+- [e0324ea](https://github.com/bruits/imorgon/commit/e0324eaf38f6d4f9f36e6b8655e987ceda52f13d) Fixed MCP clients failing to load the tool list. `list_projects`, `list_tags` and `sync` declared an output schema that strict clients reject, which made the whole server unusable. — Thanks @Princesseuh!
+
 ## 0.4.0 — 2026-08-13
 
 ### Minor changes
