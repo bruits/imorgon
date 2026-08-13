@@ -1,0 +1,26 @@
+[package]
+name = "imorgon"
+description = "A git-backed personal task tracker with a TUI and an MCP server"
+version = "0.3.0"
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "imorgon"
+path = "src/main.rs"
+
+[dependencies]
+imorgon-core = { version = "0.3.0", path = "../imorgon-core" }
+clap.workspace = true
+clap_complete = "4.5"
+ratatui.workspace = true
+crossterm.workspace = true
+chrono.workspace = true
+mdfrier.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+serde_json.workspace = true
+chrono.workspace = true

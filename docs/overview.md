@@ -1,10 +1,10 @@
-# rstask
+# imorgon
 
-rstask is a personal task tracker written in Rust, designed to help you focus on what matters. It is a Rust port of [dstask](https://github.com/naggie/dstask).
+imorgon is a personal task tracker written in Rust, designed to help you focus on what matters. It is a Rust port of [dstask](https://github.com/naggie/dstask).
 
 ## How It Works
 
-Tasks are stored as individual Markdown files with YAML frontmatter inside a git repository at `~/.rstask`. Every change you make: adding, modifying, or resolving a task, is automatically committed. This gives you a full history of your task management and makes syncing between machines as simple as `git push` and `git pull`.
+Tasks are stored as individual Markdown files with YAML frontmatter inside a git repository at `~/.imorgon`. Every change you make: adding, modifying, or resolving a task, is automatically committed. This gives you a full history of your task management and makes syncing between machines as simple as `git push` and `git pull`.
 
 ## Key Concepts
 
@@ -44,6 +44,31 @@ due: 2025-11-12T00:00:00Z
 The login form throws a 500 when the email contains a `+` character.
 ```
 
-## Non-TTY Output
+## Output Format
 
-When stdout is not a terminal (e.g. when piping to another command), rstask outputs JSON instead of a colored table. This makes it easy to integrate with other tools.
+By default imorgon prints a table when stdout is a terminal and JSON when it is not, so piping to another tool just works. Pass `--json` (or `--format json`/`--format table`) to choose explicitly rather than relying on detection.
+
+In JSON mode stdout carries only the JSON document; human-facing messages and warnings go to stderr. Mutating commands emit the affected task, so `imorgon add --json` returns the new task including its UUID.
+
+## Exit Codes
+
+| Code | Meaning |
+| ---- | ------- |
+| 0 | Success |
+| 1 | Usage or parse error |
+| 2 | Task or repository not found |
+| 3 | Conflict, such as an invalid status transition or an ambiguous reference |
+| 4 | Git or sync failure |
+| 5 | I/O error |
+| 6 | Aborted at a confirmation prompt |
+| 70 | Internal error |
+
+In JSON mode, errors are written to stderr as `{"error": {"code": "...", "message": "..."}}`. The `code` is stable; the `message` is not.
+
+## Referring to Tasks
+
+Commands that take a task accept a short numeric id, a full UUID, or a UUID prefix of at least 8 characters. Numeric ids are recycled once tasks resolve and differ between synced machines, so prefer the UUID when storing a reference for later.
+
+## AI Assistants
+
+The `imorgon-mcp` binary is a Model Context Protocol server that gives an AI assistant read and write access to your tasks over stdio. See the [README](../README.md#mcp-server) for setup.

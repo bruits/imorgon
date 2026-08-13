@@ -15,4 +15,4 @@ version = 1
 # Options for package discovery and filtering.
 # ignore_unpublished = false (default)
 # ignore = ["internal-*", "examples/*"]
-linked = [["rstask", "rstask-core"]]
+linked = [["imorgon", "imorgon-core", "imorgon-mcp"]]

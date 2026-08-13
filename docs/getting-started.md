@@ -5,39 +5,40 @@
 Build from source using Cargo:
 
 ```sh
-cargo install --path crates/rstask
+cargo install --path crates/imorgon
 ```
 
 ## Initial Setup
 
-On first run, rstask initializes a git repository at `~/.rstask`. This is where all your tasks are stored. You can override this path with the `RSTASK_GIT_REPO` environment variable:
+On first run, imorgon initializes a git repository at `~/.imorgon`. This is where all your tasks are stored. You can override this path with the `IMORGON_GIT_REPO` environment variable:
 
 ```sh
-export RSTASK_GIT_REPO=~/my-tasks
+export IMORGON_GIT_REPO=~/my-tasks
 ```
 
 ## Configuration
 
-User preferences are stored in `$XDG_CONFIG_DIR/rstask/config.styx`. Available settings:
+User preferences are stored in `$XDG_CONFIG_DIR/imorgon/config.styx`. Available settings:
 
 | Setting | Values | Default | Description |
 |---|---|---|---|
+| `default_command` | `tui`, `next` | `tui` | What a bare `imorgon` does on a terminal |
 | `sync_frequency` | `never`, `after_every_modification` | `never` | When to auto-sync with the remote |
 | `bulk_commit_strategy` | `single`, `per_task` | `per_task` | How to commit bulk modifications |
 
 ## Shell Completions
 
-rstask can generate shell completions with dynamic project, tag, and ID suggestions:
+imorgon can generate shell completions with dynamic project, tag, and ID suggestions:
 
 ```sh
 # Bash
-rstask completions bash > ~/.local/share/bash-completion/completions/rstask
+imorgon completions bash > ~/.local/share/bash-completion/completions/imorgon
 
 # Zsh
-rstask completions zsh > ~/.zfunc/_rstask
+imorgon completions zsh > ~/.zfunc/_imorgon
 
 # Fish
-rstask completions fish > ~/.config/fish/completions/rstask.fish
+imorgon completions fish > ~/.config/fish/completions/imorgon.fish
 ```
 
 ## Quick Start
@@ -45,35 +46,43 @@ rstask completions fish > ~/.config/fish/completions/rstask.fish
 Add your first task:
 
 ```sh
-rstask add Buy groceries +personal
+imorgon add Buy groceries +personal
 ```
 
-See your tasks:
+Browse your tasks in the interactive TUI:
 
 ```sh
-rstask
+imorgon
+```
+
+Or print them as a table:
+
+```sh
+imorgon next
 ```
 
 Start working on one:
 
 ```sh
-rstask start 1
+imorgon start 1
 ```
 
 Mark it done:
 
 ```sh
-rstask done 1
+imorgon done 1
 ```
 
 ## Environment Variables
 
 | Variable | Description |
 |---|---|
-| `RSTASK_GIT_REPO` | Override the task repository path (default: `~/.rstask`) |
-| `RSTASK_CONTEXT` | Override the context filter (bypasses the on-disk context) |
+| `IMORGON_GIT_REPO` | Override the task repository path (default: `~/.imorgon`) |
+| `IMORGON_CONTEXT` | Override the context filter (bypasses the on-disk context) |
+| `IMORGON_NO_TUI` | Keep a bare `imorgon` from opening the TUI |
 | `EDITOR` | Text editor used by `edit` and `note` commands (default: `vim`) |
+| `NO_COLOR` | Disable all colour output |
 
 ## Migrating from dstask
 
-If you have an existing `.dstask` repository, rename it to `.rstask`. rstask reads the legacy `.yml` format and will save tasks in the new `.md` format going forward.
+If you have an existing `.dstask` repository, rename it to `.imorgon`. imorgon reads the legacy `.yml` format and will save tasks in the new `.md` format going forward.

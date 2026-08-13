@@ -1,16 +1,16 @@
 # Filtering and Queries
 
-Most rstask commands accept filter arguments that let you narrow down which tasks are displayed or acted upon. Filters can be combined freely in any order.
+Most imorgon commands accept filter arguments that let you narrow down which tasks are displayed or acted upon. Filters can be combined freely in any order.
 
 ## Tags
 
 Prefix a word with `+` to filter by tag, or `-` to exclude a tag.
 
 ```sh
-rstask next +work
-rstask next +urgent +frontend
-rstask next -blocked
-rstask next +work -personal
+imorgon next +work
+imorgon next +urgent +frontend
+imorgon next -blocked
+imorgon next +work -personal
 ```
 
 When used with `add` or `modify`, `+tag` adds the tag and `-tag` removes it.
@@ -20,9 +20,9 @@ When used with `add` or `modify`, `+tag` adds the tag and `-tag` removes it.
 Use `project:name` to filter by project. Prefix with `-` to exclude.
 
 ```sh
-rstask next project:website
-rstask next -project:legacy
-rstask add Fix styles project:website
+imorgon next project:website
+imorgon next -project:legacy
+imorgon add Fix styles project:website
 ```
 
 `+project:name` is also accepted and behaves identically to `project:name`.
@@ -32,9 +32,9 @@ rstask add Fix styles project:website
 Specify a priority level directly.
 
 ```sh
-rstask next P0
-rstask next P1
-rstask add Critical outage P0 +ops
+imorgon next P0
+imorgon next P1
+imorgon add Critical outage P0 +ops
 ```
 
 | Priority | Meaning |
@@ -49,13 +49,13 @@ rstask add Critical outage P0 +ops
 Filter or set due dates with the `due:` prefix. Several operators are available for filtering.
 
 ```sh
-rstask next due:today
-rstask next due:overdue
-rstask next due.before:friday
-rstask next due.after:2025-01-01
-rstask next due.on:next-monday
-rstask add Submit report due:2025-12-25
-rstask modify 15 due:tomorrow
+imorgon next due:today
+imorgon next due:overdue
+imorgon next due.before:friday
+imorgon next due.after:2025-01-01
+imorgon next due.on:next-monday
+imorgon add Submit report due:2025-12-25
+imorgon modify 15 due:tomorrow
 ```
 
 ### Supported Date Formats
@@ -77,9 +77,9 @@ rstask modify 15 due:tomorrow
 Numeric arguments are treated as task IDs. Multiple IDs can be specified and must come before other filter tokens.
 
 ```sh
-rstask done 15
-rstask done 3 7 12
-rstask show 15
+imorgon done 15
+imorgon done 3 7 12
+imorgon show 15
 ```
 
 ## Text Search
@@ -87,8 +87,8 @@ rstask show 15
 Any unrecognized words are treated as a text search, matching against task summaries and notes as substrings.
 
 ```sh
-rstask next server error
-rstask next login bug
+imorgon next server error
+imorgon next login bug
 ```
 
 ## Notes Separator
@@ -96,7 +96,7 @@ rstask next login bug
 When using `add` or `log`, everything after `/` is treated as the task's notes rather than part of the summary.
 
 ```sh
-rstask add Buy milk / at the grocery store near the office
+imorgon add Buy milk / at the grocery store near the office
 ```
 
 ## Combining Filters
@@ -104,6 +104,6 @@ rstask add Buy milk / at the grocery store near the office
 All filter types can be combined in a single command.
 
 ```sh
-rstask next +work -blocked project:website P1 due.before:friday
-rstask add Deploy v2.0 +ops P0 project:infra due:next-monday / coordinate with the SRE team
+imorgon next +work -blocked project:website P1 due.before:friday
+imorgon add Deploy v2.0 +ops P0 project:infra due:next-monday / coordinate with the SRE team
 ```
