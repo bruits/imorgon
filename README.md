@@ -2,8 +2,6 @@
 
 imorgon is a personal task tracker designed to help you focus. Tasks live as Markdown files in a git repository, so your task list syncs the way your code does and every change is a commit you can inspect or undo.
 
-It started life as [rstask](https://github.com/Princesseuh/rstask), a Rust port of [dstask](https://github.com/naggie/dstask).
-
 ## Install
 
 ```sh
@@ -75,15 +73,9 @@ bulk_commit_strategy single      # or `per_task`
 
 Relevant environment variables: `IMORGON_GIT_REPO` (defaults to `~/.imorgon`), `IMORGON_CONTEXT` to override the saved context, and `IMORGON_NO_TUI` to keep a bare `imorgon` from opening the TUI. `NO_COLOR` is honoured.
 
-## Coming from rstask
-
-Rename `~/.rstask` to `~/.imorgon` and `~/.config/rstask/` to `~/.config/imorgon/`, and swap any `RSTASK_*` environment variables for their `IMORGON_*` equivalents. The task files themselves are unchanged.
-
-The `rstask` and `rstask-core` crates are no longer published under those names.
-
 ## Compatibility with dstask
 
-imorgon implements all of dstask apart from importing from GitHub or taskwarrior. Renaming your `.dstask` folder to `.imorgon` generally works, though you will lose the current context.
+imorgon is a fork of [dstask](https://github.com/naggie/dstask), and implements all of it apart from importing from GitHub or taskwarrior. Renaming your `.dstask` folder to `.imorgon` generally works, though you will lose the current context.
 
 Compatibility is not a goal going forward, and will likely degrade as features are added.
 
