@@ -11,9 +11,14 @@ struct Server {
 
 impl Server {
     fn start(repo: &std::path::Path) -> Self {
+        // CI runners have no git identity, without which every commit -- and so every write -- fails.
         let mut child = Command::new(env!("CARGO_BIN_EXE_imorgon-mcp"))
             .env("IMORGON_GIT_REPO", repo)
             .env("XDG_CONFIG_HOME", "/nonexistent")
+            .env("GIT_AUTHOR_NAME", "Test User")
+            .env("GIT_AUTHOR_EMAIL", "test@example.com")
+            .env("GIT_COMMITTER_NAME", "Test User")
+            .env("GIT_COMMITTER_EMAIL", "test@example.com")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
@@ -75,6 +80,19 @@ impl Server {
 
         response["result"].clone()
     }
+
+    /// Surfaces the tool's own error text, which a bare missing-field assertion would hide.
+    fn call_tool(&mut self, name: &str, arguments: Value) -> Value {
+        let result = self.request("tools/call", json!({"name": name, "arguments": arguments}));
+
+        assert!(
+            result["isError"] != json!(true),
+            "{name} returned an error: {}",
+            result["content"][0]["text"]
+        );
+
+        result
+    }
 }
 
 impl Drop for Server {
@@ -130,23 +148,17 @@ fn tools_that_return_collections_produce_structured_output() {
     let repo = tempfile::tempdir().expect("failed to create temp dir");
     let mut server = Server::start(repo.path());
 
-    server.request(
-        "tools/call",
-        json!({
-            "name": "add_task",
-            "arguments": {"summary": "Alpha", "project": "blog", "tags": ["writing"]},
-        }),
+    server.call_tool(
+        "add_task",
+        json!({"summary": "Alpha", "project": "blog", "tags": ["writing"]}),
     );
 
-    let projects = server.request(
-        "tools/call",
-        json!({"name": "list_projects", "arguments": {}}),
-    );
+    let projects = server.call_tool("list_projects", json!({}));
     let projects = &projects["structuredContent"];
     assert_eq!(projects["count"], 1, "expected one project: {projects}");
     assert_eq!(projects["projects"][0]["name"], "blog");
 
-    let tags = server.request("tools/call", json!({"name": "list_tags", "arguments": {}}));
+    let tags = server.call_tool("list_tags", json!({}));
     let tags = &tags["structuredContent"];
     assert_eq!(tags["count"], 1, "expected one tag: {tags}");
     assert_eq!(tags["tags"][0], "writing");
@@ -157,19 +169,13 @@ fn a_task_can_be_addressed_by_uuid_prefix() {
     let repo = tempfile::tempdir().expect("failed to create temp dir");
     let mut server = Server::start(repo.path());
 
-    let created = server.request(
-        "tools/call",
-        json!({"name": "add_task", "arguments": {"summary": "Find me"}}),
-    );
+    let created = server.call_tool("add_task", json!({"summary": "Find me"}));
     let uuid = created["structuredContent"]["uuid"]
         .as_str()
         .expect("no uuid in add_task output")
         .to_string();
 
-    let fetched = server.request(
-        "tools/call",
-        json!({"name": "get_task", "arguments": {"task": &uuid[..8]}}),
-    );
+    let fetched = server.call_tool("get_task", json!({"task": &uuid[..8]}));
 
     assert_eq!(fetched["structuredContent"]["summary"], "Find me");
 }
