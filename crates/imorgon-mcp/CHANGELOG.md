@@ -1,5 +1,12 @@
 # imorgon-mcp
 
+## 0.5.0 — 2026-08-13
+
+### Patch changes
+
+- [b72d7cb](https://github.com/bruits/imorgon/commit/b72d7cb731cd7ceb31561b72d9b0e4527e1f51c8) Commands that record a change now fail up front when git has no configured identity, instead of writing the task and then reporting failure. — Thanks @Princesseuh!
+- Updated dependencies: imorgon-core@0.5.0
+
 ## 0.4.1 — 2026-08-13
 
 ### Patch changes
