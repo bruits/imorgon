@@ -1,5 +1,16 @@
 # imorgon
 
+## 0.5.0 — 2026-08-13
+
+### Minor changes
+
+- [b72d7cb](https://github.com/bruits/imorgon/commit/b72d7cb731cd7ceb31561b72d9b0e4527e1f51c8) Commands that record a change now fail up front when git has no configured identity, instead of writing the task and then reporting failure. — Thanks @Princesseuh!
+- [b72d7cb](https://github.com/bruits/imorgon/commit/b72d7cb731cd7ceb31561b72d9b0e4527e1f51c8) Replaced `--format <json|table>` with the `--json` and `--table` flags. The old flag's value was absorbed into the task text when it followed a subcommand, so `imorgon add Buy milk --format table` created a task called "Buy milk table". — Thanks @Princesseuh!
+
+### Patch changes
+
+- Updated dependencies: imorgon-core@0.5.0
+
 ## 0.4.0 — 2026-08-13
 
 ### Minor changes
