@@ -25,3 +25,17 @@ fn bare_git_asks_for_arguments() {
         result.stderr()
     );
 }
+
+#[test]
+fn git_arguments_are_not_read_as_task_filters() {
+    let (_repo, cmd) = test_setup!();
+
+    cmd.run(&["add", "first"]).assert_success();
+
+    let result = cmd.run(&["git", "log", "--oneline", "--grep", "due:nonsense"]);
+    result.assert_success();
+    assert_eq!(result.stdout().trim(), "");
+
+    let result = cmd.run(&["git", "log", "--grep", "due:today", "--grep", "due:friday"]);
+    result.assert_success();
+}

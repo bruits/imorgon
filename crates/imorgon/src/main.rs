@@ -38,7 +38,14 @@ fn run(conf: &mut Config, invocation: cli::Invocation) -> imorgon_core::Result<(
     }
     args.extend(invocation.args.clone());
 
-    let query = parse_query(&args)?;
+    let query = if invocation.cmd == CMD_GIT {
+        Query {
+            cmd: invocation.cmd.clone(),
+            ..Query::new()
+        }
+    } else {
+        parse_query(&args)?
+    };
 
     if query.cmd == "_completions" {
         return run_completions(conf, &args);
