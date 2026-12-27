@@ -365,11 +365,7 @@ impl Cli {
             Some(Commands::Note { args }) => ("note".to_string(), maybe_add_context_bypass(args)),
             Some(Commands::Undo { args }) => ("undo".to_string(), args),
             Some(Commands::Sync) => ("sync".to_string(), vec![]),
-            Some(Commands::Git { args }) => {
-                let mut full_args = vec!["git".to_string()];
-                full_args.extend(args);
-                ("git".to_string(), full_args)
-            }
+            Some(Commands::Git { args }) => ("git".to_string(), args),
             Some(Commands::Show { args }) => ("show".to_string(), maybe_add_context_bypass(args)),
             Some(Commands::Open { args }) => ("open".to_string(), maybe_add_context_bypass(args)),
             Some(Commands::ShowOpen { args }) => {
