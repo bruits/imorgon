@@ -113,9 +113,7 @@ impl UrlPopup {
 
     fn toggle_all(&mut self) {
         let all_checked = self.checked.iter().all(|&c| c);
-        for c in &mut self.checked {
-            *c = !all_checked;
-        }
+        self.checked.fill(!all_checked);
     }
 
     fn checked_urls(&self) -> Vec<&str> {
