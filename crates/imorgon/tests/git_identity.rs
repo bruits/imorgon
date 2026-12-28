@@ -5,26 +5,19 @@ use std::process::Command;
 
 /// A repo whose only identity would come from git's global config, which this test hides.
 fn run_without_identity(repo: &TestRepo, args: &[&str]) -> std::process::Output {
-    Command::new(
-        std::env::current_exe()
-            .expect("no test exe")
-            .parent()
-            .and_then(|p| p.parent())
-            .expect("no target dir")
-            .join("imorgon"),
-    )
-    .args(args)
-    .env("IMORGON_GIT_REPO", repo.path())
-    .env("XDG_CONFIG_HOME", "/nonexistent")
-    .env("IMORGON_CONTEXT", "")
-    .env("GIT_CONFIG_GLOBAL", "/dev/null")
-    .env("GIT_CONFIG_SYSTEM", "/dev/null")
-    .env_remove("GIT_AUTHOR_NAME")
-    .env_remove("GIT_AUTHOR_EMAIL")
-    .env_remove("GIT_COMMITTER_NAME")
-    .env_remove("GIT_COMMITTER_EMAIL")
-    .output()
-    .expect("failed to run imorgon")
+    Command::new(env!("CARGO_BIN_EXE_imorgon"))
+        .args(args)
+        .env("IMORGON_GIT_REPO", repo.path())
+        .env("XDG_CONFIG_HOME", "/nonexistent")
+        .env("IMORGON_CONTEXT", "")
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_SYSTEM", "/dev/null")
+        .env_remove("GIT_AUTHOR_NAME")
+        .env_remove("GIT_AUTHOR_EMAIL")
+        .env_remove("GIT_COMMITTER_NAME")
+        .env_remove("GIT_COMMITTER_EMAIL")
+        .output()
+        .expect("failed to run imorgon")
 }
 
 fn strip_identity(repo: &TestRepo) {
@@ -69,20 +62,13 @@ fn a_write_without_a_git_identity_fails_before_creating_the_task() {
 #[test]
 fn reads_still_work_without_a_git_identity() {
     let repo = TestRepo::new();
-    let setup = Command::new(
-        std::env::current_exe()
-            .expect("no test exe")
-            .parent()
-            .and_then(|p| p.parent())
-            .expect("no target dir")
-            .join("imorgon"),
-    )
-    .args(["add", "Existing task"])
-    .env("IMORGON_GIT_REPO", repo.path())
-    .env("XDG_CONFIG_HOME", "/nonexistent")
-    .env("IMORGON_CONTEXT", "")
-    .output()
-    .expect("failed to seed task");
+    let setup = Command::new(env!("CARGO_BIN_EXE_imorgon"))
+        .args(["add", "Existing task"])
+        .env("IMORGON_GIT_REPO", repo.path())
+        .env("XDG_CONFIG_HOME", "/nonexistent")
+        .env("IMORGON_CONTEXT", "")
+        .output()
+        .expect("failed to seed task");
     assert!(setup.status.success(), "setup add failed");
 
     strip_identity(&repo);

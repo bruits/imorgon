@@ -57,13 +57,7 @@ pub struct TestCmd {
 
 impl TestCmd {
     pub fn new(repo: &TestRepo) -> Self {
-        let binary_path = std::env::current_exe()
-            .expect("Failed to get test executable path")
-            .parent()
-            .expect("Failed to get parent directory")
-            .parent()
-            .expect("Failed to get parent directory")
-            .join("imorgon");
+        let binary_path = PathBuf::from(env!("CARGO_BIN_EXE_imorgon"));
 
         TestCmd {
             repo_path: repo.path().to_path_buf(),
@@ -73,13 +67,7 @@ impl TestCmd {
     }
 
     pub fn new_with_context(repo: &TestRepo, context: &str) -> Self {
-        let binary_path = std::env::current_exe()
-            .expect("Failed to get test executable path")
-            .parent()
-            .expect("Failed to get parent directory")
-            .parent()
-            .expect("Failed to get parent directory")
-            .join("imorgon");
+        let binary_path = PathBuf::from(env!("CARGO_BIN_EXE_imorgon"));
 
         TestCmd {
             repo_path: repo.path().to_path_buf(),
