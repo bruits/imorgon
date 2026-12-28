@@ -28,7 +28,9 @@ impl fmt::Display for TaskRef {
 impl TaskRef {
     /// None means the argument is not a reference and should fall through to text.
     pub fn parse(item: &str) -> Option<Self> {
-        if let Ok(id) = item.parse::<i32>() {
+        if item.len() < MIN_UUID_PREFIX_LEN
+            && let Ok(id) = item.parse::<i32>()
+        {
             return Some(TaskRef::Id(id));
         }
 
@@ -402,5 +404,14 @@ mod tests {
         assert_eq!(query.template, 1);
         assert_eq!(query.text, "My Task");
         assert_eq!(query.note, "Test Note");
+    }
+
+    #[test]
+    fn test_parse_all_digit_uuid_prefix() {
+        assert_eq!(
+            TaskRef::parse("90866681"),
+            Some(TaskRef::UuidPrefix("90866681".to_string()))
+        );
+        assert_eq!(TaskRef::parse("10000"), Some(TaskRef::Id(10000)));
     }
 }
