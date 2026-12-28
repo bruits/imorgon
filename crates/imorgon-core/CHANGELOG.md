@@ -1,5 +1,11 @@
 # imorgon-core
 
+## 0.5.1 — 2026-12-28
+
+### Patch changes
+
+- [337d8e5](https://github.com/bruits/imorgon/commit/337d8e56f321b8333925f8d009a5d9fff2ae0ead) Fixes tasks not being found by the start of their UUID when it only contains digits. — Thanks @Princesseuh!
+
 ## 0.5.0 — 2026-08-13
 
 ### Patch changes

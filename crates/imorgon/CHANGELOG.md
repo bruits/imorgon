@@ -1,5 +1,14 @@
 # imorgon
 
+## 0.5.1 — 2026-12-28
+
+### Patch changes
+
+- [921a221](https://github.com/bruits/imorgon/commit/921a2219b7f4df17686740b026a95fdb9e97090f) Fixes `imorgon git` failing on every command. — Thanks @Princesseuh!
+- [337d8e5](https://github.com/bruits/imorgon/commit/337d8e56f321b8333925f8d009a5d9fff2ae0ead) Fixes tasks not being found by the start of their UUID when it only contains digits. — Thanks @Princesseuh!
+- [c197e4b](https://github.com/bruits/imorgon/commit/c197e4b3f70c7b181a8c328b8263a8e638e42c7d) Fixes `imorgon git` rejecting arguments that look like due dates. — Thanks @Princesseuh!
+- Updated dependencies: imorgon-core@0.5.1
+
 ## 0.5.0 — 2026-08-13
 
 ### Minor changes
