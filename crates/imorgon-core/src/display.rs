@@ -63,6 +63,9 @@ impl Task {
         row("Priority", self.priority.clone());
         row("Project", self.project.clone());
         row("Tags", self.tags.join(", "));
+        if !self.delegated_to.is_empty() {
+            row("Claimed by", self.delegated_to.clone());
+        }
         row("Created", self.created.format("%Y-%m-%d %H:%M").to_string());
 
         if let Some(resolved) = self.resolved {

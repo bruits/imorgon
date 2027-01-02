@@ -43,6 +43,8 @@ imorgon show 4f2a1c8e
 imorgon done 4f2a1c8e-51f3-4a2b-9c7e-2b1d6f0a8e33
 ```
 
+**Claim before working.** When several agents share a list, `imorgon claim <task> <name>` lets exactly one of them have a task and exits with `3` for the rest. `claimed_by` in the JSON output says who holds it, and `imorgon release` gives it back.
+
 ### MCP server
 
 `imorgon-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server that exposes your tasks to an AI assistant. It speaks stdio, so point any MCP client at the binary:
@@ -59,7 +61,7 @@ imorgon done 4f2a1c8e-51f3-4a2b-9c7e-2b1d6f0a8e33
 
 For Claude Code, `claude mcp add imorgon -- imorgon-mcp`.
 
-It provides `list_tasks`, `get_task`, `add_task`, `modify_task`, `resolve_task`, `start_task`, `stop_task`, `add_note`, `list_projects`, `list_tags` and `sync`. Writes are committed to git with a `[via mcp]` marker, so you can see exactly what an assistant changed with `imorgon git log` and undo it with `imorgon undo`.
+It provides `list_tasks`, `get_task`, `add_task`, `modify_task`, `resolve_task`, `start_task`, `stop_task`, `claim_task`, `release_task`, `add_note`, `list_projects`, `list_tags` and `sync`. Writes are committed to git with a `[via mcp]` marker, so you can see exactly what an assistant changed with `imorgon git log` and undo it with `imorgon undo`.
 
 ## Configuration
 

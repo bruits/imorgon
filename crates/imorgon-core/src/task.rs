@@ -79,6 +79,7 @@ pub struct TaskJson {
     pub created: String,
     pub resolved: String,
     pub due: String,
+    pub claimed_by: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -118,6 +119,7 @@ pub struct Task {
     #[serde(default)]
     pub priority: String,
 
+    /// Who has claimed the task; empty when nobody has.
     #[serde(default, rename = "delegatedto")]
     pub delegated_to: String,
 
@@ -184,6 +186,7 @@ impl Task {
                 .due
                 .map(|d| d.to_rfc3339())
                 .unwrap_or_else(|| "0001-01-01T00:00:00Z".to_string()),
+            claimed_by: self.delegated_to.clone(),
         }
     }
 
@@ -202,6 +205,38 @@ impl Task {
             && self.created == other.created
             && self.resolved == other.resolved
             && self.due == other.due
+    }
+
+    /// Takes from `current` every field that is the same here as in `opened`, so that saving an
+    /// edit keeps what others changed while the editor was open.
+    pub fn keep_unedited(&mut self, opened: &Task, current: &Task) {
+        fn keep<T: PartialEq + Clone>(edited: &mut T, opened: &T, current: &T) {
+            if edited == opened {
+                *edited = current.clone();
+            }
+        }
+
+        keep(&mut self.summary, &opened.summary, &current.summary);
+        keep(&mut self.tags, &opened.tags, &current.tags);
+        keep(&mut self.project, &opened.project, &current.project);
+        keep(&mut self.priority, &opened.priority, &current.priority);
+        keep(&mut self.subtasks, &opened.subtasks, &current.subtasks);
+        keep(&mut self.created, &opened.created, &current.created);
+        keep(&mut self.resolved, &opened.resolved, &current.resolved);
+        keep(&mut self.due, &opened.due, &current.due);
+        keep(
+            &mut self.delegated_to,
+            &opened.delegated_to,
+            &current.delegated_to,
+        );
+        keep(
+            &mut self.dependencies,
+            &opened.dependencies,
+            &current.dependencies,
+        );
+        if self.notes.trim_end() == opened.notes.trim_end() {
+            self.notes = current.notes.clone();
+        }
     }
 
     pub fn matches_ref(&self, task_ref: &crate::query::TaskRef) -> bool {

@@ -124,6 +124,24 @@ may be added, which will be appended to the note.
 "#
         }
 
+        CMD_CLAIM => {
+            r#"Usage: imorgon claim <id...> <name>
+Example: imorgon claim 15 Claude in website
+
+Claim a task under a name, so that others working through the same list leave it
+alone. Fails if the task is already claimed. Resolving a task ends its claim.
+"#
+        }
+
+        CMD_RELEASE => {
+            r#"Usage: imorgon release <id...> [text]
+Example: imorgon release 15 blocked on the new API
+
+Give up the claim on a task so that someone else can take it. Optional text may
+be added, which will be appended to the note.
+"#
+        }
+
         CMD_RESOLVE | CMD_DONE => {
             r#"Usage: imorgon <id...> done [closing note]
 Example: imorgon 15 done

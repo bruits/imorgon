@@ -18,6 +18,8 @@ pub struct TaskView {
     pub created: String,
     pub due: Option<String>,
     pub resolved: Option<String>,
+    /// Who is working on this task. Leave it alone unless that is you.
+    pub claimed_by: Option<String>,
 }
 
 impl From<&Task> for TaskView {
@@ -34,6 +36,7 @@ impl From<&Task> for TaskView {
             created: task.created.to_rfc3339(),
             due: task.due.map(|d| d.to_rfc3339()),
             resolved: task.resolved.map(|r| r.to_rfc3339()),
+            claimed_by: Some(task.delegated_to.clone()).filter(|c| !c.is_empty()),
         }
     }
 }

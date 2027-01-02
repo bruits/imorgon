@@ -296,6 +296,7 @@ impl TaskSet {
         // Clear ID for resolved tasks
         if task.status == STATUS_RESOLVED {
             task.id = 0;
+            task.delegated_to.clear();
         }
 
         // Assign a new ID when un-resolving (resolved -> non-resolved)
@@ -323,6 +324,59 @@ impl TaskSet {
         self.tasks[idx] = task;
 
         Ok(())
+    }
+
+    /// Claims a task for `claimant`, failing if anyone holds it already, even under the same name.
+    pub fn claim(&mut self, uuid: &str, claimant: &str) -> Result<()> {
+        let claimant = claimant.trim();
+        if claimant.is_empty() {
+            return Err(crate::ImorgonError::Parse(
+                "a name to claim the task under is required".to_string(),
+            ));
+        }
+
+        let mut task = self.cloned(uuid)?;
+        if task.status == STATUS_RESOLVED {
+            return Err(crate::ImorgonError::Conflict(format!(
+                "task '{}' is already resolved",
+                task.summary
+            )));
+        }
+        if !task.delegated_to.is_empty() {
+            return Err(crate::ImorgonError::Conflict(format!(
+                "task '{}' is already claimed by {}",
+                task.summary, task.delegated_to
+            )));
+        }
+
+        task.delegated_to = claimant.to_string();
+        self.update_task(task)
+    }
+
+    /// Gives up the claim on a task, appending `note` to it unless empty.
+    pub fn release(&mut self, uuid: &str, note: &str) -> Result<()> {
+        let mut task = self.cloned(uuid)?;
+        if task.delegated_to.is_empty() {
+            return Err(crate::ImorgonError::Conflict(format!(
+                "task '{}' is not claimed",
+                task.summary
+            )));
+        }
+
+        task.delegated_to.clear();
+        if !note.is_empty() {
+            if !task.notes.is_empty() {
+                task.notes.push('\n');
+            }
+            task.notes.push_str(note);
+        }
+        self.update_task(task)
+    }
+
+    fn cloned(&self, uuid: &str) -> Result<Task> {
+        self.get_by_uuid(uuid)
+            .cloned()
+            .ok_or_else(|| crate::ImorgonError::TaskNotFound(uuid.to_string()))
     }
 
     /// Sorts tasks by creation date (then by ID for stability)

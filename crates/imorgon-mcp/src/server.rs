@@ -2,6 +2,7 @@ use imorgon_core::config::Config;
 use imorgon_core::constants::*;
 use imorgon_core::git::git_commit;
 use imorgon_core::local_state::LocalState;
+use imorgon_core::lock::RepoLock;
 use imorgon_core::query::{TaskRef, parse_query};
 use imorgon_core::task::Task;
 use imorgon_core::taskset::TaskSet;
@@ -73,6 +74,22 @@ pub struct AddNoteRequest {
     pub note: String,
 }
 
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct ClaimTaskRequest {
+    /// A task UUID, a UUID prefix of at least 8 characters, or a short numeric id.
+    pub task: String,
+    /// Who is claiming, in words the user will recognise, such as "Claude in website".
+    pub claimed_by: String,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct ReleaseTaskRequest {
+    /// A task UUID, a UUID prefix of at least 8 characters, or a short numeric id.
+    pub task: String,
+    /// Markdown appended to the task's notes: what was done and what is left.
+    pub note: Option<String>,
+}
+
 #[derive(Debug, Clone)]
 pub struct TaskServer {
     conf: Config,
@@ -90,6 +107,10 @@ impl TaskServer {
     fn load(&self, include_resolved: bool) -> Result<TaskSet, String> {
         TaskSet::load(&self.conf.repo, &self.conf.ids_file, include_resolved)
             .map_err(|e| e.to_string())
+    }
+
+    fn lock(&self) -> Result<RepoLock, String> {
+        RepoLock::acquire(&self.conf.repo).map_err(|e| e.to_string())
     }
 
     /// Marks the commit as agent-made so `git log` in the task repo stays auditable.
@@ -232,6 +253,7 @@ impl TaskServer {
             None => None,
         };
 
+        let _lock = self.lock()?;
         let mut ts = self.load(false)?;
         let task = Task {
             write_pending: true,
@@ -261,6 +283,7 @@ impl TaskServer {
         params: Parameters<ModifyTaskRequest>,
     ) -> Result<Json<TaskView>, String> {
         let req = params.0;
+        let _lock = self.lock()?;
         let mut ts = self.load(true)?;
         let mut task = Self::find(&ts, &req.task)?;
 
@@ -304,7 +327,7 @@ impl TaskServer {
 
     #[tool(
         name = "start_task",
-        description = "Mark a task as active, meaning it is being worked on now."
+        description = "Mark a task as active, meaning the user is working on it now. To take a task yourself, use claim_task."
     )]
     pub async fn start_task(
         &self,
@@ -324,6 +347,33 @@ impl TaskServer {
     }
 
     #[tool(
+        name = "claim_task",
+        description = "Claim a task before working on it, so other agents leave it alone. Only one claim succeeds; if this fails because the task is already claimed, pick another task. The claim ends when the task is resolved or released."
+    )]
+    pub async fn claim_task(
+        &self,
+        params: Parameters<ClaimTaskRequest>,
+    ) -> Result<Json<TaskView>, String> {
+        let req = params.0;
+        self.change_claim(&req.task, "Claimed", |ts, uuid| {
+            ts.claim(uuid, &req.claimed_by)
+        })
+    }
+
+    #[tool(
+        name = "release_task",
+        description = "Give up your claim on a task you are no longer working on. Do not release another agent's claim unless the user asks."
+    )]
+    pub async fn release_task(
+        &self,
+        params: Parameters<ReleaseTaskRequest>,
+    ) -> Result<Json<TaskView>, String> {
+        let req = params.0;
+        let note = req.note.unwrap_or_default();
+        self.change_claim(&req.task, "Released", |ts, uuid| ts.release(uuid, &note))
+    }
+
+    #[tool(
         name = "add_note",
         description = "Append markdown to a task's notes, leaving existing notes intact."
     )]
@@ -332,6 +382,7 @@ impl TaskServer {
         params: Parameters<AddNoteRequest>,
     ) -> Result<Json<TaskView>, String> {
         let req = params.0;
+        let _lock = self.lock()?;
         let mut ts = self.load(true)?;
         let mut task = Self::find(&ts, &req.task)?;
 
@@ -375,6 +426,7 @@ impl TaskServer {
         description = "Pull and push the task repository against its git remote."
     )]
     pub async fn sync(&self) -> Result<Json<SyncResult>, String> {
+        let _lock = self.lock()?;
         let summary = imorgon_core::commands::cmd_sync(&self.conf.repo.to_string_lossy(), true)
             .map_err(|e| e.to_string())?;
         Ok(Json(SyncResult { summary }))
@@ -382,12 +434,31 @@ impl TaskServer {
 }
 
 impl TaskServer {
+    fn change_claim(
+        &self,
+        reference: &str,
+        verb: &str,
+        change: impl FnOnce(&mut TaskSet, &str) -> imorgon_core::Result<()>,
+    ) -> Result<Json<TaskView>, String> {
+        let _lock = self.lock()?;
+        let mut ts = self.load(true)?;
+        let task = Self::find(&ts, reference)?;
+
+        change(&mut ts, &task.uuid).map_err(|e| e.to_string())?;
+        ts.save_pending_changes().map_err(|e| e.to_string())?;
+        self.commit(&format!("{} {}", verb, task.summary))?;
+
+        let updated = Self::find(&ts, &task.uuid)?;
+        Ok(Json(TaskView::from(&updated)))
+    }
+
     async fn set_status(
         &self,
         reference: &str,
         status: &str,
         verb: &str,
     ) -> Result<Json<TaskView>, String> {
+        let _lock = self.lock()?;
         let mut ts = self.load(true)?;
         let mut task = Self::find(&ts, reference)?;
 
@@ -426,6 +497,9 @@ impl ServerHandler for TaskServer {
             "Read and write the user's imorgon task list, a git-backed personal task tracker.\n\
              Reference tasks by `uuid` when acting on something you looked up earlier: the short \
              numeric `id` is reused after tasks resolve and differs between machines.\n\
+             Other agents may be working from the same list: `claim_task` before you start on a task, \
+             skip tasks whose `claimed_by` is someone else, and `release_task` with a note if you \
+             stop before it is done.\n\
              Every write is committed to git, so the user can review with `imorgon git log` and \
              revert with `imorgon undo`.",
         )

@@ -8,6 +8,7 @@ pub mod frontmatter;
 pub mod git;
 pub mod help;
 pub mod local_state;
+pub mod lock;
 pub mod output;
 pub mod preferences;
 pub mod query;

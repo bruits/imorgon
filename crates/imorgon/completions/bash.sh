@@ -7,14 +7,14 @@ _imorgon() {
 
     # Basic command completion
     if [[ ${COMP_CWORD} -eq 1 ]] ; then
-        opts="next add remove template log start stop done context modify edit note undo sync git show open show-open show-active show-paused show-resolved show-templates show-unorganised show-projects show-tags completions help"
+        opts="next add remove template log start stop claim release done context modify edit note undo sync git show open show-open show-active show-paused show-resolved show-templates show-unorganised show-projects show-tags completions help"
         COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
         return 0
     fi
 
     # Dynamic completions for specific contexts
     case "${cmd}" in
-        done|resolve|show|edit|open|stop|start|modify|note|notes)
+        done|resolve|show|edit|open|stop|claim|release|start|modify|note|notes)
             # Task ID completion
             if [[ "${cur}" =~ ^[0-9] ]] || [[ ${COMP_CWORD} -eq 2 ]]; then
                 local ids=$(imorgon _completions ids 2>/dev/null)

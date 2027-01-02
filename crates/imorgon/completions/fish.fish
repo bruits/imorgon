@@ -8,6 +8,8 @@ complete -c imorgon -f -n "__fish_use_subcommand" -a "template" -d "Create or ma
 complete -c imorgon -f -n "__fish_use_subcommand" -a "log" -d "Log an already completed task"
 complete -c imorgon -f -n "__fish_use_subcommand" -a "start" -d "Start working on a task"
 complete -c imorgon -f -n "__fish_use_subcommand" -a "stop" -d "Stop working on a task"
+complete -c imorgon -f -n "__fish_use_subcommand" -a "claim" -d "Claim a task so others leave it alone"
+complete -c imorgon -f -n "__fish_use_subcommand" -a "release" -d "Give up the claim on a task"
 complete -c imorgon -f -n "__fish_use_subcommand" -a "done" -d "Mark a task as done"
 complete -c imorgon -f -n "__fish_use_subcommand" -a "context" -d "Set or view context"
 complete -c imorgon -f -n "__fish_use_subcommand" -a "modify" -d "Modify task attributes"
@@ -42,7 +44,7 @@ function __fish_imorgon_task_ids
     end
 end
 
-complete -c imorgon -f -n "__fish_seen_subcommand_from done resolve show edit open stop start modify note notes" -a "(__fish_imorgon_task_ids)"
+complete -c imorgon -f -n "__fish_seen_subcommand_from done resolve show edit open stop claim release start modify note notes" -a "(__fish_imorgon_task_ids)"
 
 # Dynamic argument completions that check token prefix inside the function
 function __fish_imorgon_dynamic_args

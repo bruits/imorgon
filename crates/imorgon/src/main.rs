@@ -9,6 +9,7 @@ use imorgon_core::constants::*;
 use imorgon_core::error::ImorgonError;
 use imorgon_core::git::{ensure_committer_identity, ensure_repo_exists};
 use imorgon_core::local_state::LocalState;
+use imorgon_core::lock::RepoLock;
 use imorgon_core::output::{OutputFormat, emit_error, note};
 use imorgon_core::preferences::DefaultCommand;
 use imorgon_core::query::{Query, parse_query};
@@ -62,6 +63,12 @@ fn run(conf: &mut Config, invocation: cli::Invocation) -> imorgon_core::Result<(
         ensure_committer_identity(&conf.repo)?;
     }
 
+    let _lock = if writes_to_git(&query.cmd) && !locks_after_prompting(&query.cmd) {
+        Some(RepoLock::acquire(&conf.repo)?)
+    } else {
+        None
+    };
+
     let mut state = LocalState::load(&conf.state_file);
     let ctx = resolve_context(&state, &query, &args)?;
 
@@ -89,6 +96,8 @@ fn writes_to_git(cmd: &str) -> bool {
             | CMD_LOG
             | CMD_START
             | CMD_STOP
+            | CMD_CLAIM
+            | CMD_RELEASE
             | CMD_DONE
             | CMD_RESOLVE
             | CMD_MODIFY
@@ -97,6 +106,14 @@ fn writes_to_git(cmd: &str) -> bool {
             | CMD_NOTES
             | CMD_UNDO
             | CMD_SYNC
+    )
+}
+
+/// Commands that can wait on the user, and so take the lock themselves once they have an answer.
+fn locks_after_prompting(cmd: &str) -> bool {
+    matches!(
+        cmd,
+        CMD_EDIT | CMD_NOTE | CMD_NOTES | CMD_MODIFY | CMD_RM | CMD_REMOVE
     )
 }
 
@@ -150,6 +167,8 @@ fn dispatch(
         CMD_LOG => cmd_log(conf, ctx, query),
         CMD_START => cmd_start(conf, ctx, query),
         CMD_STOP => cmd_stop(conf, ctx, query),
+        CMD_CLAIM => cmd_claim(conf, ctx, query),
+        CMD_RELEASE => cmd_release(conf, ctx, query),
         CMD_DONE | CMD_RESOLVE => cmd_done(conf, ctx, query),
         CMD_CONTEXT => cmd_context(conf, state, ctx, query, args),
         CMD_MODIFY => cmd_modify(conf, ctx, query),
