@@ -77,6 +77,7 @@ pub fn cmd_add(conf: &Config, ctx: &Query, query: &Query) -> Result<()> {
             priority: template.priority.clone(),
             due: template.due,
             notes: template.notes.clone(),
+            setup: template.setup.clone(),
             ..Default::default()
         };
 
@@ -109,6 +110,7 @@ pub fn cmd_add(conf: &Config, ctx: &Query, query: &Query) -> Result<()> {
             priority: merged_query.priority.clone(),
             due: merged_query.due,
             notes: merged_query.note.clone(),
+            setup: merged_query.setup.clone(),
             ..Default::default()
         };
 
@@ -647,17 +649,26 @@ pub fn cmd_show_unorganised(conf: &Config, ctx: &Query, query: &Query) -> Result
 }
 
 pub fn cmd_start(conf: &Config, _ctx: &Query, query: &Query) -> Result<()> {
-    transition(
+    let started = transition(
         conf,
         query,
         STATUS_ACTIVE,
         &[STATUS_PENDING, STATUS_PAUSED],
         "Started",
-    )
+    )?;
+
+    for task in &started {
+        if let Err(e) = crate::setup::launch(conf, task) {
+            warn(&format!("started, but not set up: {}", e));
+        }
+    }
+
+    Ok(())
 }
 
 pub fn cmd_stop(conf: &Config, _ctx: &Query, query: &Query) -> Result<()> {
-    transition(conf, query, STATUS_PAUSED, &[STATUS_ACTIVE], "Stopped")
+    transition(conf, query, STATUS_PAUSED, &[STATUS_ACTIVE], "Stopped")?;
+    Ok(())
 }
 
 pub fn cmd_claim(conf: &Config, _ctx: &Query, query: &Query) -> Result<()> {
@@ -704,7 +715,13 @@ fn change_claims(
     emit_tasks(conf, &tasks)
 }
 
-fn transition(conf: &Config, query: &Query, to: &str, from: &[&str], verb: &str) -> Result<()> {
+fn transition(
+    conf: &Config,
+    query: &Query,
+    to: &str,
+    from: &[&str],
+    verb: &str,
+) -> Result<Vec<Task>> {
     if query.refs.is_empty() {
         return Err(ImorgonError::Parse(
             "at least one task reference required".to_string(),
@@ -747,7 +764,8 @@ fn transition(conf: &Config, query: &Query, to: &str, from: &[&str], verb: &str)
         conf.format,
         &format!("{} {} {}", verb, tasks.len(), plural(tasks.len())),
     );
-    emit_tasks(conf, &tasks)
+    emit_tasks(conf, &tasks)?;
+    Ok(tasks)
 }
 
 pub fn cmd_sync(repo_path: &str, quiet: bool) -> Result<String> {
@@ -818,6 +836,7 @@ pub fn cmd_template(conf: &Config, ctx: &Query, query: &Query) -> Result<()> {
         priority: merged_query.priority.clone(),
         due: merged_query.due,
         notes: merged_query.note.clone(),
+        setup: merged_query.setup.clone(),
         ..Default::default()
     };
 

@@ -494,6 +494,11 @@ impl App {
                     _ => "Updated",
                 };
                 self.set_status(&format!("{}: {}", verb, task.summary), false);
+                if new_status == STATUS_ACTIVE
+                    && let Err(e) = imorgon_core::setup::launch(&self.conf, &task)
+                {
+                    self.set_status(&format!("Started, but not set up: {}", e), true);
+                }
                 let _ = self.reload_tasks();
             }
             Err(e) => {
@@ -1294,6 +1299,7 @@ impl App {
                 resolved: if resolve { Some(Utc::now()) } else { None },
                 due: merged.due,
                 notes: merged.note.clone(),
+                setup: merged.setup.clone(),
                 created: Utc::now(),
                 write_pending: true,
                 ..Default::default()
@@ -1767,6 +1773,17 @@ fn draw_detail(f: &mut Frame, app: &mut App, area: Rect) {
                         .join(" ")
                 },
                 Style::default().fg(Color::Magenta),
+            ),
+        ]),
+        Line::from(vec![
+            Span::styled("    Setup: ", Style::default().fg(Color::DarkGray)),
+            Span::styled(
+                if task.setup.is_empty() {
+                    "-"
+                } else {
+                    &task.setup
+                },
+                Style::default().fg(Color::White),
             ),
         ]),
         Line::from(vec![

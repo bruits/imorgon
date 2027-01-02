@@ -67,6 +67,9 @@ pub struct Query {
     pub text: String,
     pub ignore_context: bool,
     pub note: String,
+    /// Left out of the saved context, whose binary format cannot grow fields.
+    #[serde(skip)]
+    pub setup: String,
 }
 
 impl Query {
@@ -102,6 +105,7 @@ impl Query {
             || !self.date_filter.is_empty()
             || !self.priority.is_empty()
             || self.template > 0
+            || !self.setup.is_empty()
     }
 
     /// Merges another query into this one, used for applying context
@@ -208,6 +212,8 @@ pub fn parse_query(args: &[String]) -> Result<Query> {
             query.date_filter = date_filter;
             query.due = Some(due_date.with_timezone(&Utc));
             due_date_set = true;
+        } else if let Some(setup) = lc_item.strip_prefix("setup:") {
+            query.setup = setup.to_string();
         } else if let Some(template_str) = lc_item.strip_prefix("template:") {
             if let Ok(template_id) = template_str.parse::<i32>() {
                 query.template = template_id;
@@ -273,6 +279,10 @@ impl fmt::Display for Query {
 
         if !self.priority.is_empty() {
             args.push(self.priority.clone());
+        }
+
+        if !self.setup.is_empty() {
+            args.push(format!("setup:{}", self.setup));
         }
 
         if self.template > 0 {

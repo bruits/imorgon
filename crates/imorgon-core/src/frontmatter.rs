@@ -29,6 +29,11 @@ pub fn task_to_markdown(task: &Task) -> Result<String> {
         } else {
             Some(task.delegated_to.clone())
         },
+        setup: if task.setup.is_empty() {
+            None
+        } else {
+            Some(task.setup.clone())
+        },
         subtasks: if task.subtasks.is_empty() {
             None
         } else {
@@ -110,6 +115,7 @@ pub fn task_from_markdown(content: &str, uuid: &str, status: &str, id: i32) -> R
         project: frontmatter.project.unwrap_or_default(),
         priority: frontmatter.priority.unwrap_or_default(),
         delegated_to: frontmatter.delegatedto.unwrap_or_default(),
+        setup: frontmatter.setup.unwrap_or_default(),
         subtasks: frontmatter.subtasks.unwrap_or_default(),
         dependencies: frontmatter.dependencies.unwrap_or_default(),
         created: frontmatter.created,
@@ -137,6 +143,9 @@ struct TaskFrontmatter {
 
     #[serde(skip_serializing_if = "Option::is_none")]
     delegatedto: Option<String>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    setup: Option<String>,
 
     #[serde(skip_serializing_if = "Option::is_none")]
     subtasks: Option<Vec<crate::task::SubTask>>,
@@ -181,6 +190,7 @@ mod tests {
             project: "myproject".to_string(),
             priority: "H".to_string(),
             delegated_to: String::new(),
+            setup: String::new(),
             subtasks: vec![],
             dependencies: vec![],
             created: Utc::now(),
@@ -234,6 +244,7 @@ With multiple lines"#;
             project: "project1".to_string(),
             priority: "M".to_string(),
             delegated_to: String::new(),
+            setup: String::new(),
             subtasks: vec![],
             dependencies: vec![],
             created: Utc::now(),

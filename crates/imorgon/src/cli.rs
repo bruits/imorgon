@@ -308,8 +308,8 @@ pub enum Commands {
     /// Internal command for dynamic completions (hidden)
     #[command(name = "_completions", hide = true)]
     Complete {
-        /// Completion type: projects, tags, or ids
-        #[arg(value_parser = ["projects", "tags", "ids"])]
+        /// Completion type: projects, tags, setups, or ids
+        #[arg(value_parser = ["projects", "tags", "setups", "ids"])]
         completion_type: String,
     },
 }

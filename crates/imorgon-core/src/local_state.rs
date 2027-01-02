@@ -43,6 +43,12 @@ impl LocalState {
             ));
         }
 
+        if !context.setup.is_empty() {
+            return Err(ImorgonError::Parse(
+                "context cannot contain a setup".to_string(),
+            ));
+        }
+
         self.context = context;
         Ok(())
     }

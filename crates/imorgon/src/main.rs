@@ -233,6 +233,11 @@ fn run_completions(conf: &Config, args: &[String]) -> imorgon_core::Result<()> {
                 println!("{}", tag);
             }
         }
+        "setups" => {
+            for setup in conf.preferences.setup_names() {
+                println!("{}", setup);
+            }
+        }
         "ids" => {
             let mut ids: Vec<i32> = ts.tasks().iter().map(|t| t.id).collect();
             ids.sort();

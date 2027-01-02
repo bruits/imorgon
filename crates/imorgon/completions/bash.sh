@@ -37,6 +37,15 @@ _imorgon() {
         return 0
     fi
 
+    if [[ "${cur}" == setup:* ]]; then
+        local suggestions=()
+        for setup in $(imorgon _completions setups 2>/dev/null) none; do
+            suggestions+=("setup:${setup}")
+        done
+        COMPREPLY=( $(compgen -W "${suggestions[*]}" -- "${cur}") )
+        return 0
+    fi
+
     # Tag completion after + prefix
     if [[ "${cur}" == +* ]]; then
         local prefix="+"

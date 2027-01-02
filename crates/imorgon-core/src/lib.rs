@@ -12,6 +12,7 @@ pub mod lock;
 pub mod output;
 pub mod preferences;
 pub mod query;
+pub mod setup;
 pub mod table;
 pub mod task;
 pub mod taskset;

@@ -80,6 +80,7 @@ pub struct TaskJson {
     pub resolved: String,
     pub due: String,
     pub claimed_by: String,
+    pub setup: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -123,6 +124,10 @@ pub struct Task {
     #[serde(default, rename = "delegatedto")]
     pub delegated_to: String,
 
+    /// Which configured setup to run when the task is started; empty for the project's own.
+    #[serde(default)]
+    pub setup: String,
+
     #[serde(default)]
     pub subtasks: Vec<SubTask>,
 
@@ -157,6 +162,7 @@ impl Task {
             project: String::new(),
             priority: PRIORITY_NORMAL.to_string(),
             delegated_to: String::new(),
+            setup: String::new(),
             subtasks: Vec::new(),
             dependencies: Vec::new(),
             created: Utc::now(),
@@ -187,6 +193,7 @@ impl Task {
                 .map(|d| d.to_rfc3339())
                 .unwrap_or_else(|| "0001-01-01T00:00:00Z".to_string()),
             claimed_by: self.delegated_to.clone(),
+            setup: self.setup.clone(),
         }
     }
 
@@ -200,6 +207,7 @@ impl Task {
             && self.project == other.project
             && self.priority == other.priority
             && self.delegated_to == other.delegated_to
+            && self.setup == other.setup
             && self.subtasks == other.subtasks
             && self.dependencies == other.dependencies
             && self.created == other.created
@@ -221,6 +229,7 @@ impl Task {
         keep(&mut self.project, &opened.project, &current.project);
         keep(&mut self.priority, &opened.priority, &current.priority);
         keep(&mut self.subtasks, &opened.subtasks, &current.subtasks);
+        keep(&mut self.setup, &opened.setup, &current.setup);
         keep(&mut self.created, &opened.created, &current.created);
         keep(&mut self.resolved, &opened.resolved, &current.resolved);
         keep(&mut self.due, &opened.due, &current.due);
@@ -290,6 +299,10 @@ impl Task {
                     _ => {}
                 },
             }
+        }
+
+        if !query.setup.is_empty() && self.setup != query.setup {
+            return false;
         }
 
         // Check priority
@@ -395,6 +408,10 @@ impl Task {
         // Set priority
         if !query.priority.is_empty() {
             self.priority = query.priority.clone();
+        }
+
+        if !query.setup.is_empty() {
+            self.setup = query.setup.clone();
         }
 
         // Set due date
@@ -580,6 +597,7 @@ mod tests {
             priority: "P1".to_string(),
             notes: String::new(),
             delegated_to: String::new(),
+            setup: String::new(),
             subtasks: Vec::new(),
             dependencies: Vec::new(),
             created: Utc::now(),

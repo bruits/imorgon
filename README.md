@@ -71,7 +71,13 @@ Optional, at `~/.config/imorgon/config.styx`:
 default_command tui              # or `next` to get the task list instead
 sync_frequency never             # or `after_every_modification`
 bulk_commit_strategy single      # or `per_task`
+
+setups {
+  website ("code ~/website" "imorgon open $IMORGON_TASK_UUID")
+}
 ```
+
+`setups` opens what you need when you start a task: see [Setups](docs/setups.md).
 
 Relevant environment variables: `IMORGON_GIT_REPO` (defaults to `~/.imorgon`), `IMORGON_CONTEXT` to override the saved context, and `IMORGON_NO_TUI` to keep a bare `imorgon` from opening the TUI. `NO_COLOR` is honoured.
 

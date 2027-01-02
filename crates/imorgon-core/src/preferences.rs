@@ -1,4 +1,6 @@
+use crate::output::warn;
 use serde::Deserialize;
+use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 
@@ -53,6 +55,9 @@ pub struct Preferences {
     pub bulk_commit_strategy: BulkCommitStrategy,
     #[serde(default)]
     pub default_command: DefaultCommand,
+    /// Shell commands to run when starting a task, by setup name.
+    #[serde(default)]
+    pub setups: HashMap<String, Vec<String>>,
 }
 
 impl Default for Preferences {
@@ -61,6 +66,7 @@ impl Default for Preferences {
             sync_frequency: SyncFrequency::Never,
             bulk_commit_strategy: BulkCommitStrategy::PerTask,
             default_command: DefaultCommand::Tui,
+            setups: HashMap::new(),
         }
     }
 }
@@ -82,6 +88,22 @@ impl Preferences {
             Err(_) => return Self::default(),
         };
 
-        serde_styx::from_str(&config_content).unwrap_or_default()
+        serde_styx::from_str(&config_content).unwrap_or_else(|e| {
+            warn(&format!("ignoring the config, which can't be read: {}", e));
+            Self::default()
+        })
+    }
+
+    pub fn setup(&self, name: &str) -> Option<&[String]> {
+        self.setups
+            .iter()
+            .find(|(known, _)| known.eq_ignore_ascii_case(name))
+            .map(|(_, commands)| commands.as_slice())
+    }
+
+    pub fn setup_names(&self) -> Vec<&str> {
+        let mut names: Vec<&str> = self.setups.keys().map(String::as_str).collect();
+        names.sort_unstable();
+        names
     }
 }

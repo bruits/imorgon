@@ -4,6 +4,7 @@ use imorgon_core::git::git_commit;
 use imorgon_core::local_state::LocalState;
 use imorgon_core::lock::RepoLock;
 use imorgon_core::query::{TaskRef, parse_query};
+use imorgon_core::setup::NO_SETUP;
 use imorgon_core::task::Task;
 use imorgon_core::taskset::TaskSet;
 use rmcp::{
@@ -51,6 +52,9 @@ pub struct AddTaskRequest {
     pub due: Option<String>,
     /// Markdown notes attached to the task.
     pub notes: Option<String>,
+    /// Which of the user's configured setups to run when they start this task. Leave it out to use
+    /// the one named after the project; "none" runs nothing.
+    pub setup: Option<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -64,6 +68,9 @@ pub struct ModifyTaskRequest {
     pub priority: Option<String>,
     /// Due date as YYYY-MM-DD, or a phrase like "tomorrow". Pass "none" to clear it.
     pub due: Option<String>,
+    /// Which of the user's configured setups to run when they start this task. Leave it out to use
+    /// the one named after the project; "none" runs nothing.
+    pub setup: Option<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -107,6 +114,20 @@ impl TaskServer {
     fn load(&self, include_resolved: bool) -> Result<TaskSet, String> {
         TaskSet::load(&self.conf.repo, &self.conf.ids_file, include_resolved)
             .map_err(|e| e.to_string())
+    }
+
+    fn validate_setup(&self, raw: &str) -> Result<String, String> {
+        let known = self.conf.preferences.setup(raw).is_some();
+        if known || raw.is_empty() || raw.eq_ignore_ascii_case(NO_SETUP) {
+            return Ok(raw.to_lowercase());
+        }
+
+        let names = self.conf.preferences.setup_names();
+        Err(if names.is_empty() {
+            format!("no setup named '{}': the user has not configured any", raw)
+        } else {
+            format!("no setup named '{}': use {}", raw, names.join(", "))
+        })
     }
 
     fn lock(&self) -> Result<RepoLock, String> {
@@ -253,6 +274,11 @@ impl TaskServer {
             None => None,
         };
 
+        let setup = match req.setup.as_deref() {
+            Some(raw) => self.validate_setup(raw)?,
+            None => String::new(),
+        };
+
         let _lock = self.lock()?;
         let mut ts = self.load(false)?;
         let task = Task {
@@ -264,6 +290,7 @@ impl TaskServer {
             priority,
             due,
             notes: req.notes.unwrap_or_default(),
+            setup,
             ..Default::default()
         };
 
@@ -276,7 +303,7 @@ impl TaskServer {
 
     #[tool(
         name = "modify_task",
-        description = "Change a task's summary, project, tags, priority or due date. Only the fields you pass are changed."
+        description = "Change a task's summary, project, tags, priority, due date or setup. Only the fields you pass are changed."
     )]
     pub async fn modify_task(
         &self,
@@ -301,6 +328,9 @@ impl TaskServer {
         }
         if let Some(due) = req.due.as_deref() {
             task.due = parse_due(due)?;
+        }
+        if let Some(setup) = req.setup.as_deref() {
+            task.setup = self.validate_setup(setup)?;
         }
 
         task.write_pending = true;

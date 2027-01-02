@@ -80,6 +80,17 @@ _imorgon_filters() {
         return
     fi
 
+    if [[ $PREFIX == setup:* ]]; then
+        local setups
+        setups=(${(f)"$(imorgon _completions setups 2>/dev/null)"} none)
+        local suggestions=()
+        for setup in $setups; do
+            suggestions+=("setup:$setup")
+        done
+        compadd -a suggestions
+        return
+    fi
+
     # Tag completion (with +)
     if [[ $PREFIX == +* ]]; then
         local tags

@@ -20,6 +20,8 @@ pub struct TaskView {
     pub resolved: Option<String>,
     /// Who is working on this task. Leave it alone unless that is you.
     pub claimed_by: Option<String>,
+    /// The setup that opens what the user needs when they start this task, when it is not simply the project's own.
+    pub setup: Option<String>,
 }
 
 impl From<&Task> for TaskView {
@@ -36,6 +38,7 @@ impl From<&Task> for TaskView {
             created: task.created.to_rfc3339(),
             due: task.due.map(|d| d.to_rfc3339()),
             resolved: task.resolved.map(|r| r.to_rfc3339()),
+            setup: Some(task.setup.clone()).filter(|s| !s.is_empty()),
             claimed_by: Some(task.delegated_to.clone()).filter(|c| !c.is_empty()),
         }
     }

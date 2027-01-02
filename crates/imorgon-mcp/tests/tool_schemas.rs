@@ -93,3 +93,18 @@ fn an_unknown_task_is_a_tool_error_not_a_protocol_error() {
 
     assert_eq!(result["isError"], true, "expected a tool error: {result}");
 }
+
+#[test]
+fn an_agent_can_only_name_setups_the_user_configured() {
+    let repo = tempfile::tempdir().expect("failed to create temp dir");
+    let mut server = Server::start(repo.path());
+
+    let refused = server.request(
+        "tools/call",
+        json!({"name": "add_task", "arguments": {"summary": "Sneaky", "setup": "rm -rf ~"}}),
+    );
+    assert_eq!(refused["isError"], true, "expected a refusal: {refused}");
+
+    let added = server.call_tool("add_task", json!({"summary": "Quiet", "setup": "none"}));
+    assert_eq!(added["structuredContent"]["setup"], "none");
+}

@@ -67,7 +67,7 @@ imorgon done 15 Fixed by restarting the service
 
 ## start
 
-Transitions a task from `pending` or `paused` to `active`.
+Transitions a task from `pending` or `paused` to `active`, and runs its [setup](setups.md) if it has one.
 
 ```sh
 imorgon start 15

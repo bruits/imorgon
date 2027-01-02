@@ -63,6 +63,9 @@ impl Task {
         row("Priority", self.priority.clone());
         row("Project", self.project.clone());
         row("Tags", self.tags.join(", "));
+        if !self.setup.is_empty() {
+            row("Setup", self.setup.clone());
+        }
         if !self.delegated_to.is_empty() {
             row("Claimed by", self.delegated_to.clone());
         }

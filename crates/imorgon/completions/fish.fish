@@ -65,6 +65,14 @@ function __fish_imorgon_dynamic_args
         return
     end
 
+    if string match -q -- "setup:*" $token
+        set -l setups (imorgon _completions setups 2>/dev/null)
+        for setup in $setups none
+            echo "setup:$setup"
+        end
+        return
+    end
+
     # Tag completion (only when token starts with "+")
     if string match -q -- "+*" $token
         set -l tags (imorgon _completions tags 2>/dev/null)
