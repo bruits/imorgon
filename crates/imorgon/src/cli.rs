@@ -112,6 +112,23 @@ pub enum Commands {
         args: Vec<String>,
     },
 
+    /// Claim a task under a name, so others leave it alone
+    ///
+    /// Examples:
+    ///   imorgon claim 15 Claude in website
+    Claim {
+        /// Task IDs, then the name to claim them under
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
+    },
+
+    /// Give up the claim on a task
+    Release {
+        /// Task IDs and optional note
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
+    },
+
     /// Mark a task as done (resolve)
     ///
     /// Examples:
@@ -356,6 +373,10 @@ impl Cli {
             Some(Commands::Log { args }) => ("log".to_string(), maybe_add_context_bypass(args)),
             Some(Commands::Start { args }) => ("start".to_string(), maybe_add_context_bypass(args)),
             Some(Commands::Stop { args }) => ("stop".to_string(), maybe_add_context_bypass(args)),
+            Some(Commands::Claim { args }) => ("claim".to_string(), maybe_add_context_bypass(args)),
+            Some(Commands::Release { args }) => {
+                ("release".to_string(), maybe_add_context_bypass(args))
+            }
             Some(Commands::Done { args }) => ("done".to_string(), maybe_add_context_bypass(args)),
             Some(Commands::Context { args }) => ("context".to_string(), args),
             Some(Commands::Modify { args }) => {

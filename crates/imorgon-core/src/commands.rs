@@ -659,6 +659,50 @@ pub fn cmd_stop(conf: &Config, _ctx: &Query, query: &Query) -> Result<()> {
     transition(conf, query, STATUS_PAUSED, &[STATUS_ACTIVE], "Stopped")
 }
 
+pub fn cmd_claim(conf: &Config, _ctx: &Query, query: &Query) -> Result<()> {
+    change_claims(conf, query, "Claimed", |ts, uuid| {
+        ts.claim(uuid, &query.text)
+    })
+}
+
+pub fn cmd_release(conf: &Config, _ctx: &Query, query: &Query) -> Result<()> {
+    change_claims(conf, query, "Released", |ts, uuid| {
+        ts.release(uuid, &query.text)
+    })
+}
+
+fn change_claims(
+    conf: &Config,
+    query: &Query,
+    verb: &str,
+    change: impl Fn(&mut TaskSet, &str) -> Result<()>,
+) -> Result<()> {
+    if query.refs.is_empty() {
+        return Err(ImorgonError::Parse(
+            "at least one task reference required".to_string(),
+        ));
+    }
+
+    let mut ts = TaskSet::load(&conf.repo, &conf.ids_file, false)?;
+    let uuids = ts.resolve_all(&query.refs)?;
+
+    for uuid in &uuids {
+        change(&mut ts, uuid)?;
+    }
+
+    ts.save_pending_changes()?;
+    let outcome = format!("{} {} {}", verb, uuids.len(), plural(uuids.len()));
+    commit_and_sync(conf, &outcome)?;
+
+    let tasks: Vec<Task> = uuids
+        .iter()
+        .filter_map(|u| ts.get_by_uuid(u).cloned())
+        .collect();
+
+    note(conf.format, &outcome);
+    emit_tasks(conf, &tasks)
+}
+
 fn transition(conf: &Config, query: &Query, to: &str, from: &[&str], verb: &str) -> Result<()> {
     if query.refs.is_empty() {
         return Err(ImorgonError::Parse(

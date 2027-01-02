@@ -37,6 +37,8 @@ pub const CMD_START: &str = "start";
 pub const CMD_NOTE: &str = "note";
 pub const CMD_NOTES: &str = "notes";
 pub const CMD_STOP: &str = "stop";
+pub const CMD_CLAIM: &str = "claim";
+pub const CMD_RELEASE: &str = "release";
 pub const CMD_DONE: &str = "done";
 pub const CMD_RESOLVE: &str = "resolve";
 pub const CMD_CONTEXT: &str = "context";
@@ -134,6 +136,8 @@ pub const ALL_CMDS: &[&str] = &[
     CMD_NOTE,
     CMD_NOTES,
     CMD_STOP,
+    CMD_CLAIM,
+    CMD_RELEASE,
     CMD_DONE,
     CMD_RESOLVE,
     CMD_CONTEXT,

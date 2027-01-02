@@ -96,6 +96,8 @@ fn writes_to_git(cmd: &str) -> bool {
             | CMD_LOG
             | CMD_START
             | CMD_STOP
+            | CMD_CLAIM
+            | CMD_RELEASE
             | CMD_DONE
             | CMD_RESOLVE
             | CMD_MODIFY
@@ -165,6 +167,8 @@ fn dispatch(
         CMD_LOG => cmd_log(conf, ctx, query),
         CMD_START => cmd_start(conf, ctx, query),
         CMD_STOP => cmd_stop(conf, ctx, query),
+        CMD_CLAIM => cmd_claim(conf, ctx, query),
+        CMD_RELEASE => cmd_release(conf, ctx, query),
         CMD_DONE | CMD_RESOLVE => cmd_done(conf, ctx, query),
         CMD_CONTEXT => cmd_context(conf, state, ctx, query, args),
         CMD_MODIFY => cmd_modify(conf, ctx, query),

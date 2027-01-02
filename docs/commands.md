@@ -86,6 +86,27 @@ imorgon stop 15
 
 ---
 
+## claim
+
+Claims one or more tasks under a name, so that others working through the same list leave them alone. Fails with exit code `3` if a task is already claimed, whoever holds it. Claiming does not change the status, and resolving a task ends its claim.
+
+```sh
+imorgon claim 15 Claude in website
+```
+
+---
+
+## release
+
+Gives up the claim on one or more tasks. You can append a note.
+
+```sh
+imorgon release 15
+imorgon release 15 blocked on the new API
+```
+
+---
+
 ## modify
 
 Modifies attributes of one or more tasks. You can change tags, project, priority, and due date. If no task IDs are given, it modifies all tasks matching the current context (with a confirmation prompt).

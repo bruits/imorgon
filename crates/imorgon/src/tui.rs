@@ -1769,6 +1769,17 @@ fn draw_detail(f: &mut Frame, app: &mut App, area: Rect) {
             ),
         ]),
         Line::from(vec![
+            Span::styled("  Claimed: ", Style::default().fg(Color::DarkGray)),
+            Span::styled(
+                if task.delegated_to.is_empty() {
+                    "-"
+                } else {
+                    &task.delegated_to
+                },
+                Style::default().fg(Color::White),
+            ),
+        ]),
+        Line::from(vec![
             Span::styled("  Created: ", Style::default().fg(Color::DarkGray)),
             Span::styled(
                 task.created.format("%Y-%m-%d %H:%M").to_string(),

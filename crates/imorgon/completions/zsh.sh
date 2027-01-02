@@ -11,7 +11,7 @@ _imorgon() {
     case $state in
         args)
             case $line[1] in
-                done|resolve|show|edit|open|stop|start|modify|note|notes)
+                done|resolve|show|edit|open|stop|claim|release|start|modify|note|notes)
                     _imorgon_task_ids
                     _imorgon_filters
                     ;;
@@ -36,6 +36,8 @@ _imorgon_commands() {
         'log:Log an already completed task'
         'start:Start working on a task'
         'stop:Stop working on a task'
+        'claim:Claim a task so others leave it alone'
+        'release:Give up the claim on a task'
         'done:Mark a task as done'
         'context:Set or view the current context'
         'modify:Modify task attributes'

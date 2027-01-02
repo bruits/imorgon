@@ -79,6 +79,7 @@ pub struct TaskJson {
     pub created: String,
     pub resolved: String,
     pub due: String,
+    pub claimed_by: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -118,6 +119,7 @@ pub struct Task {
     #[serde(default)]
     pub priority: String,
 
+    /// Who has claimed the task; empty when nobody has.
     #[serde(default, rename = "delegatedto")]
     pub delegated_to: String,
 
@@ -184,6 +186,7 @@ impl Task {
                 .due
                 .map(|d| d.to_rfc3339())
                 .unwrap_or_else(|| "0001-01-01T00:00:00Z".to_string()),
+            claimed_by: self.delegated_to.clone(),
         }
     }
 
