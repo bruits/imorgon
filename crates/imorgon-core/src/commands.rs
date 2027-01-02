@@ -4,6 +4,7 @@ use crate::{
     error::{ImorgonError, Result},
     git::git_commit,
     local_state::LocalState,
+    lock::RepoLock,
     output::{emit_json, note, warn},
     preferences::{BulkCommitStrategy, SyncFrequency},
     query::Query,
@@ -224,11 +225,19 @@ pub fn cmd_edit(conf: &Config, _ctx: &Query, query: &Query) -> Result<()> {
         ));
     }
 
-    let mut ts = TaskSet::load(&conf.repo, &conf.ids_file, false)?;
-    let task = ts.resolve_ref(&query.refs[0])?.clone();
+    let task = TaskSet::load(&conf.repo, &conf.ids_file, false)?
+        .resolve_ref(&query.refs[0])?
+        .clone();
 
     let markdown_str = crate::frontmatter::task_to_markdown(&task)?;
     let edited = edit_string(&markdown_str)?;
+
+    let _lock = RepoLock::acquire(&conf.repo)?;
+    let mut ts = TaskSet::load(&conf.repo, &conf.ids_file, true)?;
+    let task = ts
+        .get_by_uuid(&task.uuid)
+        .ok_or_else(|| ImorgonError::TaskNotFound(task.uuid.clone()))?
+        .clone();
 
     let mut edited_task =
         crate::frontmatter::task_from_markdown(&edited, &task.uuid, &task.status, task.id)?;
@@ -306,7 +315,7 @@ pub fn cmd_modify(conf: &Config, ctx: &Query, query: &Query) -> Result<()> {
 
     let mut ts = TaskSet::load(&conf.repo, &conf.ids_file, false)?;
 
-    let uuids = if query.refs.is_empty() {
+    let mut uuids = if query.refs.is_empty() {
         ts.filter(ctx);
 
         if is_interactive() {
@@ -321,6 +330,10 @@ pub fn cmd_modify(conf: &Config, ctx: &Query, query: &Query) -> Result<()> {
     } else {
         ts.resolve_all(&query.refs)?
     };
+
+    let _lock = RepoLock::acquire(&conf.repo)?;
+    let mut ts = TaskSet::load(&conf.repo, &conf.ids_file, false)?;
+    uuids.retain(|uuid| ts.get_by_uuid(uuid).is_some());
 
     for uuid in &uuids {
         let mut task = ts
@@ -386,29 +399,29 @@ pub fn cmd_note(conf: &Config, _ctx: &Query, query: &Query) -> Result<()> {
         ));
     }
 
+    let rewritten = if query.text.is_empty() {
+        if !is_interactive() {
+            return Err(ImorgonError::Parse(
+                "note text required when not running interactively".to_string(),
+            ));
+        }
+        let ts = TaskSet::load(&conf.repo, &conf.ids_file, false)?;
+        Some(edit_string(&ts.resolve_ref(&query.refs[0])?.notes)?)
+    } else {
+        None
+    };
+
+    let _lock = RepoLock::acquire(&conf.repo)?;
     let mut ts = TaskSet::load(&conf.repo, &conf.ids_file, false)?;
     let mut task = ts.resolve_ref(&query.refs[0])?.clone();
 
-    let appended = if query.text.is_empty() {
-        None
-    } else {
-        Some(query.text.clone())
-    };
-
-    match appended {
-        Some(text) => {
+    match rewritten {
+        Some(notes) => task.notes = notes,
+        None => {
             if !task.notes.is_empty() {
                 task.notes.push('\n');
             }
-            task.notes.push_str(&text);
-        }
-        None => {
-            if !is_interactive() {
-                return Err(ImorgonError::Parse(
-                    "note text required when not running interactively".to_string(),
-                ));
-            }
-            task.notes = edit_string(&task.notes)?;
+            task.notes.push_str(&query.text);
         }
     }
 
@@ -475,7 +488,7 @@ pub fn cmd_remove(conf: &Config, _ctx: &Query, query: &Query) -> Result<()> {
         ));
     }
 
-    let mut ts = TaskSet::load(&conf.repo, &conf.ids_file, false)?;
+    let ts = TaskSet::load(&conf.repo, &conf.ids_file, false)?;
     let uuids = ts.resolve_all(&query.refs)?;
 
     let removed: Vec<Task> = uuids
@@ -493,6 +506,9 @@ pub fn cmd_remove(conf: &Config, _ctx: &Query, query: &Query) -> Result<()> {
             plural(removed.len())
         ))?;
     }
+
+    let _lock = RepoLock::acquire(&conf.repo)?;
+    let mut ts = TaskSet::load(&conf.repo, &conf.ids_file, false)?;
 
     for uuid in &uuids {
         ts.delete_task(uuid)?;

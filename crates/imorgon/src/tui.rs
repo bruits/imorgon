@@ -9,6 +9,7 @@ use imorgon_core::constants::*;
 use imorgon_core::frontmatter::{task_from_markdown, task_to_markdown};
 use imorgon_core::git::{git_commit, git_reset};
 use imorgon_core::local_state::LocalState;
+use imorgon_core::lock::RepoLock;
 use imorgon_core::query::{Query, parse_query};
 use imorgon_core::task::Task;
 use imorgon_core::taskset::TaskSet;
@@ -455,6 +456,7 @@ impl App {
         }
 
         let result = (|| -> Result<(), imorgon_core::error::ImorgonError> {
+            let _lock = RepoLock::acquire(&self.conf.repo)?;
             let include_resolved = task.status == STATUS_RESOLVED;
             let mut ts = TaskSet::load(&self.conf.repo, &self.conf.ids_file, include_resolved)?;
             let mut t = ts
@@ -519,6 +521,7 @@ impl App {
         };
 
         let result = (|| -> Result<(), imorgon_core::error::ImorgonError> {
+            let _lock = RepoLock::acquire(&self.conf.repo)?;
             let include_resolved = task.status == STATUS_RESOLVED;
             let mut ts = TaskSet::load(&self.conf.repo, &self.conf.ids_file, include_resolved)?;
             let mut t = ts
@@ -554,7 +557,10 @@ impl App {
     fn sync(&mut self) {
         self.set_status("Syncing...", false);
         let repo_path = self.conf.repo.to_str().unwrap().to_string();
-        match cmd_sync(&repo_path, true) {
+        let result =
+            RepoLock::acquire(&self.conf.repo).and_then(|_lock| cmd_sync(&repo_path, true));
+
+        match result {
             Ok(summary) => match self.reload_tasks() {
                 Ok(()) => self.set_status(&format!("Synced: {}", summary), false),
                 Err(e) => self.set_status(&format!("Synced but reload failed: {}", e), true),
@@ -915,6 +921,7 @@ impl App {
         };
 
         let result = (|| -> Result<String, imorgon_core::error::ImorgonError> {
+            let _lock = RepoLock::acquire(&self.conf.repo)?;
             let mut ts = TaskSet::load(&self.conf.repo, &self.conf.ids_file, true)?;
             let mut task = ts
                 .get_by_uuid(&task_uuid)
@@ -1203,6 +1210,7 @@ impl App {
     /// Actually remove a task after confirmation
     fn do_remove_task(&mut self, uuid: &str, summary: &str) {
         let result = (|| -> Result<(), imorgon_core::error::ImorgonError> {
+            let _lock = RepoLock::acquire(&self.conf.repo)?;
             let mut ts = TaskSet::load(&self.conf.repo, &self.conf.ids_file, true)?;
             ts.delete_task(uuid)?;
             git_commit(&self.conf.repo, &format!("Removed {}", summary))?;
@@ -1226,7 +1234,10 @@ impl App {
 
     /// Undo last git commit
     fn do_undo(&mut self) {
-        match git_reset(&self.conf.repo) {
+        let result =
+            RepoLock::acquire(&self.conf.repo).and_then(|_lock| git_reset(&self.conf.repo));
+
+        match result {
             Ok(()) => {
                 self.set_status("Undone: last commit reverted", false);
                 let _ = self.reload_tasks();
@@ -1264,6 +1275,7 @@ impl App {
         };
 
         let result = (|| -> Result<String, imorgon_core::error::ImorgonError> {
+            let _lock = RepoLock::acquire(&self.conf.repo)?;
             let mut ts = TaskSet::load(&self.conf.repo, &self.conf.ids_file, false)?;
             let task = Task {
                 summary: merged.text.clone(),
@@ -1325,7 +1337,7 @@ impl App {
             None => return Ok(()),
         };
 
-        let mut ts = TaskSet::load(&self.conf.repo, &self.conf.ids_file, true)?;
+        let ts = TaskSet::load(&self.conf.repo, &self.conf.ids_file, true)?;
         let task = ts
             .get_by_uuid(&uuid)
             .ok_or_else(|| imorgon_core::error::ImorgonError::TaskNotFound(uuid.clone()))?
@@ -1338,6 +1350,13 @@ impl App {
             self.set_status("No changes made", false);
             return Ok(());
         }
+
+        let _lock = RepoLock::acquire(&self.conf.repo)?;
+        let mut ts = TaskSet::load(&self.conf.repo, &self.conf.ids_file, true)?;
+        let task = ts
+            .get_by_uuid(&uuid)
+            .ok_or_else(|| imorgon_core::error::ImorgonError::TaskNotFound(uuid.clone()))?
+            .clone();
 
         let mut updated = task_from_markdown(&edited, &task.uuid, &task.status, task.id)?;
         updated.write_pending = true;
