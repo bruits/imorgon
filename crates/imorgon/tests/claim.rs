@@ -63,3 +63,29 @@ fn a_claim_survives_edits_and_ends_when_the_task_is_resolved() {
     let tasks: Value = serde_json::from_str(&done.stdout()).expect("not JSON");
     assert_eq!(tasks[0]["claimed_by"], "");
 }
+
+#[test]
+fn a_claim_made_while_the_editor_is_open_survives_saving() {
+    let (repo, cmd) = test_setup!();
+    cmd.run(&["add", "one"]).assert_success();
+
+    let editor = repo.path().join(".git").join("editor.sh");
+    let script = format!(
+        "#!/bin/sh\n{} claim 1 agent >/dev/null || exit 1\nsed -i.bak s/one/two/ \"$1\"\n",
+        env!("CARGO_BIN_EXE_imorgon")
+    );
+    std::fs::write(&editor, script).expect("failed to write editor");
+
+    let edit = std::process::Command::new(env!("CARGO_BIN_EXE_imorgon"))
+        .args(["edit", "1"])
+        .env("IMORGON_GIT_REPO", repo.path())
+        .env("XDG_CONFIG_HOME", "/nonexistent")
+        .env("IMORGON_CONTEXT", "")
+        .env("EDITOR", format!("sh {}", editor.display()))
+        .output()
+        .expect("failed to run edit");
+    assert!(edit.status.success(), "{edit:?}");
+
+    assert_eq!(claimant(&cmd), "agent");
+    assert!(cmd.run(&["show-open"]).stdout().contains("two"));
+}

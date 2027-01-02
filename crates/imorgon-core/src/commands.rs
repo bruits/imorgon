@@ -225,18 +225,18 @@ pub fn cmd_edit(conf: &Config, _ctx: &Query, query: &Query) -> Result<()> {
         ));
     }
 
-    let task = TaskSet::load(&conf.repo, &conf.ids_file, false)?
+    let opened = TaskSet::load(&conf.repo, &conf.ids_file, false)?
         .resolve_ref(&query.refs[0])?
         .clone();
 
-    let markdown_str = crate::frontmatter::task_to_markdown(&task)?;
+    let markdown_str = crate::frontmatter::task_to_markdown(&opened)?;
     let edited = edit_string(&markdown_str)?;
 
     let _lock = RepoLock::acquire(&conf.repo)?;
     let mut ts = TaskSet::load(&conf.repo, &conf.ids_file, true)?;
     let task = ts
-        .get_by_uuid(&task.uuid)
-        .ok_or_else(|| ImorgonError::TaskNotFound(task.uuid.clone()))?
+        .get_by_uuid(&opened.uuid)
+        .ok_or_else(|| ImorgonError::TaskNotFound(opened.uuid.clone()))?
         .clone();
 
     let mut edited_task =
@@ -248,6 +248,7 @@ pub fn cmd_edit(conf: &Config, _ctx: &Query, query: &Query) -> Result<()> {
         ));
     }
 
+    edited_task.keep_unedited(&opened, &task);
     edited_task.write_pending = true;
     let uuid = edited_task.uuid.clone();
     ts.update_task(edited_task)?;

@@ -1338,12 +1338,12 @@ impl App {
         };
 
         let ts = TaskSet::load(&self.conf.repo, &self.conf.ids_file, true)?;
-        let task = ts
+        let opened = ts
             .get_by_uuid(&uuid)
             .ok_or_else(|| imorgon_core::error::ImorgonError::TaskNotFound(uuid.clone()))?
             .clone();
 
-        let markdown = task_to_markdown(&task)?;
+        let markdown = task_to_markdown(&opened)?;
         let edited = edit_string(&markdown)?;
 
         if edited.trim() == markdown.trim() {
@@ -1359,6 +1359,7 @@ impl App {
             .clone();
 
         let mut updated = task_from_markdown(&edited, &task.uuid, &task.status, task.id)?;
+        updated.keep_unedited(&opened, &task);
         updated.write_pending = true;
         let summary = updated.summary.clone();
         ts.update_task(updated)?;
